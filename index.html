@@ -311,12 +311,49 @@ if(matchMedia("(pointer:fine)").matches){const c=$("#cur");let x=0,y=0,cx=0,cy=0
  (function f(){cx+=(x-cx)*.2;cy+=(y-cy)*.2;c.style.transform=`translate(${cx}px,${cy}px)`;requestAnimationFrame(f)})();
  document.addEventListener("pointerover",e=>c.classList.toggle("big",!!e.target.closest("a,button,input,textarea")))}
 /* form → opens the visitor’s mail app */
-$("#form").addEventListener("submit",e=>{e.preventDefault();const f=e.target,n=f.name.value.trim(),m=f.email.value.trim(),g=f.msg.value.trim(),note=$("#note");
- if(!n||!/^\S+@\S+\.\S+$/.test(m)||!g){note.textContent="Please fill in every field with a valid email.";return}
- location.href=`mailto:${DATA.email}?subject=${encodeURIComponent("Portfolio message from "+n)}&body=${encodeURIComponent(g+"\n\n— "+n+" ("+m+")")}`;
- note.textContent="Opening your email app…"});
-/* page transition */
-addEventListener("load",()=>setTimeout(()=>$("#veil").classList.add("off"),350));
-</script>
-</body>
-</html>
+/* Contact form → sends message through Student API */
+$("#form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const form = e.target;
+    const name = form.name.value.trim();
+    const email = form.email.value.trim();
+    const message = form.msg.value.trim();
+    const note = $("#note");
+    const button = form.querySelector('button[type="submit"]');
+
+    if (!name || !/^\S+@\S+\.\S+$/.test(email) || !message) {
+        note.textContent = "Please fill in every field with a valid email.";
+        return;
+    }
+
+    button.disabled = true;
+    note.textContent = "Sending message...";
+
+    try {
+        const response = await fetch(
+            "https://student-api-mtlu.onrender.com/api/contact",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ name, email, message })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to send message.");
+        }
+
+        note.textContent = result.message || "Message sent successfully!";
+        form.reset();
+
+    } catch (error) {
+        note.textContent = error.message || "Something went wrong.";
+    } finally {
+        button.disabled = false;
+    }
+});
